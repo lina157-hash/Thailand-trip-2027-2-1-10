@@ -1,0 +1,101 @@
+/* 手帳風：整個網站像一本旅行手帳。
+   米白點格紙當底、深墨綠當主色，標題用手寫感的霞鶩文楷（LXGW WenKai TC，開源字型），
+   卡片像夾在手帳裡的便條紙，每日行程是「一天一頁」，段落用 ✦ 分隔。
+   這支檔案放在 style.css 之後，只覆蓋外觀，不改任何功能。 */
+
+:root{
+  --bg-top:#F4EFE4;--bg:#F7F3EA;--surface:#FFFDF7;--surface-2:#EFE9DC;--ink:#2D3A36;--muted:#5E6A65;--faint:#A39F93;--line:#E4DCCB;
+  --brand:#2F5A52;--brand-hover:#264B44;--brand-ink:#FBF8F0;--focus:#C49A4C;--danger:#A8574C;--over:#C77F73;
+  --aqua:#8FB3A8;--mango:#D9B96A;--hibiscus:#C98E8A;--coral:#D49C7E;--leaf:#7FA08A;--rose:#BE8A8A;
+  --mango-soft:#F3EAD3;--pink-soft:#F4E3DF;--aqua-soft:#E3EDE8;--coral-soft:#F5E6DB;
+  --mon:#E2CB7E;--tue:#E3B0B8;--wed:#A8C39F;--thu:#E5B48E;--fri:#A6C0D4;--sat:#BCAACC;--sun:#D69A90;
+  --hand:"LXGW WenKai TC","Latin Digits","PingFang TC",serif;
+  --display:var(--hand);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;
+  --shadow:0 1px 0 rgba(45,58,54,.06),0 8px 20px -14px rgba(45,58,54,.35);
+  --paper-dot:rgba(45,58,54,.09);
+  --tape:rgba(217,185,106,.55);
+  --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='12' viewBox='0 0 64 12'%3E%3Cg fill='%23C49A4C'%3E%3Cpath d='M6 1l1.3 3.7L11 6 7.3 7.3 6 11 4.7 7.3 1 6l3.7-1.3z'/%3E%3Cpath d='M22 2l1 2.9L26 6l-3 1.1L22 10l-1-2.9L18 6l3-1.1z' opacity='.7'/%3E%3Cpath d='M36 3l.7 2.2L39 6l-2.3.8L36 9l-.7-2.2L33 6l2.3-.8z' opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg-top:#1E2725;--bg:#1B2321;--surface:#25302D;--surface-2:#2E3A37;--ink:#EDE7DA;--muted:#B9B3A6;--faint:#8A877D;--line:#3A4743;
+  --brand:#9CC3B6;--brand-hover:#B3D3C8;--brand-ink:#16201E;
+  --mango-soft:#433C2A;--pink-soft:#443333;--aqua-soft:#2E403B;--coral-soft:#45372E;
+  --shadow:0 1px 0 rgba(0,0,0,.25),0 10px 24px -14px rgba(0,0,0,.6);
+  --paper-dot:rgba(237,231,218,.06);--tape:rgba(196,154,76,.35);
+}}
+:root[data-theme=dark]{
+  --bg-top:#1E2725;--bg:#1B2321;--surface:#25302D;--surface-2:#2E3A37;--ink:#EDE7DA;--muted:#B9B3A6;--faint:#8A877D;--line:#3A4743;
+  --brand:#9CC3B6;--brand-hover:#B3D3C8;--brand-ink:#16201E;
+  --mango-soft:#433C2A;--pink-soft:#443333;--aqua-soft:#2E403B;--coral-soft:#45372E;
+  --shadow:0 1px 0 rgba(0,0,0,.25),0 10px 24px -14px rgba(0,0,0,.6);
+  --paper-dot:rgba(237,231,218,.06);--tape:rgba(196,154,76,.35);
+}
+
+/* 點格紙 */
+body{background-color:var(--bg);background-image:radial-gradient(var(--paper-dot) 1px,transparent 1.2px);background-size:22px 22px;background-attachment:fixed}
+h1,h2,h3{font-family:var(--hand);font-weight:700;letter-spacing:.02em}
+h4{font-family:var(--body)}
+
+/* 段落標題：底下用 ✦ 取代波浪線 */
+.section-top h2{background:var(--star) left bottom/64px 12px no-repeat;padding-bottom:16px;font-size:clamp(28px,4vw,34px)}
+footer{background:var(--star) center top/64px 12px no-repeat}
+
+/* 卡片＝便條紙：小圓角、細邊框 */
+.panel,.day-card,.hero-card{border:1px solid var(--line);border-radius:var(--r-md)}
+.primary{background:var(--brand);color:var(--brand-ink);box-shadow:none}
+.primary:hover{background:var(--brand-hover)}
+.quiet{border-radius:999px;border-color:var(--line)}
+.pill{border-radius:6px}
+
+/* 首頁封面：像手帳封面，日期用打字機字 */
+.hero-copy{background:var(--surface)}
+.hero h1{font-size:clamp(34px,4.4vw,50px)}
+.hero-meta span,#countdown{border-radius:6px;font-family:var(--body)}
+
+/* 下方分頁：深墨綠的書籤 */
+.tabs{border:1px solid var(--line);border-radius:14px}
+.tabs button{border-radius:10px}
+.tabs button.active{background:var(--brand);color:var(--brand-ink)}
+
+/* 日期按鈕：手帳的索引標籤 */
+.days button{border-radius:10px 10px 6px 6px;border:1px solid var(--line);box-shadow:inset 0 -4px 0 var(--day)}
+.days strong{font-family:var(--hand);font-size:20px}
+.days .selected{box-shadow:var(--shadow)}
+
+/* 每日行程＝一天一頁的便條 */
+.day-card{padding:34px 28px 26px;overflow:visible;background:
+  linear-gradient(var(--surface),var(--surface)) padding-box;margin-top:10px}
+.day-card::before{inset:-11px auto auto 50%;transform:translateX(-50%) rotate(-2deg);width:110px;height:22px;border-radius:2px;background:var(--tape);opacity:.9}
+.day-heading{border-bottom:1px dashed var(--line)}
+.nb-dayno{display:block;margin-bottom:4px;font:700 13px/1.4 var(--mono);letter-spacing:.14em;color:var(--brand)}
+.day-label{font-size:13px}
+.day-heading h3{font-size:32px;line-height:1.25}
+.event{grid-template-columns:56px minmax(0,1fr)}
+.event time{font:700 15px/1.6 var(--mono);color:var(--ink);letter-spacing:.02em}
+.event-body{border-left:2px dashed color-mix(in srgb,var(--day) 70%,var(--line))}
+.event-body::before{content:none}
+.nb-ico{position:absolute;left:-15px;top:0;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--surface);border:1.5px solid var(--day);color:var(--ink)}
+.nb-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.event h4{font-size:17px}
+.nb-spent{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:18px;padding:14px 4px 0;border-top:1px dashed var(--line);font-family:var(--hand);font-size:18px}
+.nb-spent b{font-family:var(--body);font-size:16px}
+.nb-spent[hidden]{display:none}
+.note-wrap h4,.my-note h4{font-family:var(--hand);font-size:18px}
+/* 備忘＝黃色便利貼 */
+.note-wrap:not(.my-note){position:relative;padding:16px 18px;border-radius:2px 2px 14px 2px;background:#FBF0C9;color:#4A4430;transform:rotate(-.4deg);box-shadow:0 8px 16px -12px rgba(74,68,48,.6)}
+.note-wrap:not(.my-note) .read-only{color:#4A4430}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .note-wrap:not(.my-note){background:#4A4430;color:#F3EAD3}:root:not([data-theme=light]) .note-wrap:not(.my-note) .read-only{color:#F3EAD3}}
+:root[data-theme=dark] .note-wrap:not(.my-note){background:#4A4430;color:#F3EAD3}
+:root[data-theme=dark] .note-wrap:not(.my-note) .read-only{color:#F3EAD3}
+
+/* 記帳總額用手寫數字感 */
+.summary h2#total{font-family:var(--hand);font-size:44px}
+
+@media (max-width:640px){
+  .day-card{padding:30px 18px 22px}
+  .day-heading h3{font-size:27px}
+  .event{grid-template-columns:48px minmax(0,1fr)}
+}
+@media print{body{background:none}.day-card::before,.nb-ico{display:none}}
