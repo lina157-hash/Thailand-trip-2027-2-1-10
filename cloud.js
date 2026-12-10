@@ -4,19 +4,18 @@
  * 主辦人：以 GitHub 存取權杖登入後，編輯結果直接寫回儲存庫裡的 trip.json；
  *         每次儲存都是一筆 commit，可以在 GitHub 的歷史紀錄中查看與還原。
  *
- * 儲存庫位置會從網址自動判斷（https://帳號.github.io/儲存庫/）。
- * 若使用自訂網域，或網站放在儲存庫的子資料夾，請在下方 GH 填入：
- *   owner＝GitHub 帳號、repo＝儲存庫名稱、branch＝分支（留空＝預設分支）、
- *   path＝trip.json 在儲存庫中的路徑（例如 docs/trip.json）。 */
-const GH={owner:'',repo:'',branch:'',path:'trip.json'},TRIP_URL='trip.json';
-if(!GH.owner||!GH.repo){const m=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),seg=location.pathname.split('/').filter(Boolean)[0];if(m){GH.owner=m[1];GH.repo=seg&&!/\.html?$/i.test(seg)?seg:m[1]+'.github.io'}}
-const TOKEN_KEY='thai-days-host-token:'+GH.owner+'/'+GH.repo; // 同帳號的其他 Pages 網站與本站共用瀏覽器儲存空間，所以依儲存庫區分
+ * 儲存庫名稱寫在下方 GH.repo；GitHub 帳號不寫在公開的程式裡，主辦人登入後才用權杖向 GitHub 查出來，
+ * 所以網站不論放在哪個網址，原始碼都看不到主辦人的帳號。
+ *   branch＝分支（留空＝預設分支）、path＝trip.json 在儲存庫中的路徑（例如 docs/trip.json）。 */
+const GH={owner:'',repo:'Thailand-trip-2027-2-1-10',branch:'',path:'trip.json'},TRIP_URL='trip.json';
+/* 舊網址（帳號.github.io）的權杖存在「帳號/儲存庫」這個名字下，舊網址照舊；新網址只用儲存庫名稱 */
+const OLD_PAGES=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),TOKEN_KEY='thai-days-host-token:'+(OLD_PAGES?OLD_PAGES[1]+'/':'')+GH.repo;
 let cloudRevision=null,cloudUpdated=null,draft=null,draftDay=1,draftRevision=null,syncBusy=false,saving=false;
 let draftSha=null,opening=false,holdUntil=0,hostToken=readToken();
 
 /* ── 主辦人權杖：只存在這個瀏覽器，且只會傳送給 api.github.com ── */
 function readToken(){try{return sessionStorage.getItem(TOKEN_KEY)||localStorage.getItem(TOKEN_KEY)||''}catch{return ''}}
-function forgetToken(){hostToken='';try{sessionStorage.removeItem(TOKEN_KEY);localStorage.removeItem(TOKEN_KEY)}catch{}}
+function forgetToken(){hostToken='';GH.owner='';try{sessionStorage.removeItem(TOKEN_KEY);localStorage.removeItem(TOKEN_KEY)}catch{}}
 /* 權杖到期日：GitHub 回應若有提供就自動記下，否則用登入時填的日期；到期前 7 天開始提醒 */
 const EXP_KEY=TOKEN_KEY+':expires';
 function tokenExpiry(){try{return localStorage.getItem(EXP_KEY)||''}catch{return ''}}
@@ -27,7 +26,8 @@ function rememberToken(token,keep){forgetToken();hostToken=token;try{(keep?local
 /* ── GitHub API ── */
 const repoFile=()=>'/contents/'+GH.path.split('/').map(encodeURIComponent).join('/');
 /* 瀏覽器跨網域呼叫 GitHub API 時，官方允許的自訂標頭只有 Authorization 與 Content-Type，所以不加其他標頭；讀取時加上時間參數避免快取。 */
-function github(path,token,options={}){const fresh=options.method?'':(path.includes('?')?'&':'?')+'t='+Date.now();return fetch('https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+path+fresh,{cache:'no-store',...options,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...options.headers}})}
+/* 第一次呼叫時先用權杖問 GitHub「這是誰」，得到帳號後才組出儲存庫網址；查不到就把 GitHub 的回應原樣交給呼叫的地方處理 */
+async function github(path,token,options={}){if(!GH.owner){const u=await fetch('https://api.github.com/user',{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token}});if(!u.ok)return u;GH.owner=(await u.json()).login}const fresh=options.method?'':(path.includes('?')?'&':'?')+'t='+Date.now();return fetch('https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+path+fresh,{cache:'no-store',...options,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,...options.headers}})}
 function toBase64(text){const bytes=new TextEncoder().encode(text);let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary)}
 function fromBase64(text){return new TextDecoder().decode(Uint8Array.from(atob(text.replace(/\s/g,'')),c=>c.charCodeAt(0)))}
 const isText=v=>typeof v==='string';
@@ -46,7 +46,7 @@ async function syncCloud(){if(syncBusy||draft||document.hidden)return;syncBusy=t
 /* ── 主辦人登入／登出 ── */
 function showSession(signedIn,canEdit){$('#cloud-edit').hidden=!canEdit;for(const id of['#rollcall-btn','#collect-btn']){const b=document.querySelector(id);if(b)b.hidden=!canEdit}$('#owner-login').textContent=signedIn?'登出':'主辦人登入'}
 async function checkSession(){if(!hostToken)return showSession(false,false);showSession(true,false);try{const r=await github('',hostToken);if(r.status===401){const exp=expiryWarning();forgetToken();showSession(false,false);return toast(exp.includes('已過期')?exp:'主辦人登入已失效（權杖可能已過期），請重新登入。')}if(!r.ok)throw Error();rememberExpiry(r,'');const canEdit=(await r.json()).permissions?.push!==false;showSession(true,canEdit);const w=expiryWarning();if(w&&canEdit)setTimeout(()=>toast(w),800);if(!canEdit)toast('已登入旅伴模式；只有主辦人可編輯共同行程。')}catch{toast('暫時無法確認登入狀態，請重新整理後再試。')}}
-$('#owner-login').onclick=e=>{e.preventDefault();if(hostToken){forgetToken();showSession(false,false);return toast('已登出，此裝置不再保留主辦人權杖。')}if(!GH.owner||!GH.repo)return toast('無法從網址判斷 GitHub 儲存庫，請先在 cloud.js 填入 owner 與 repo。');$('#host-form').reset();$('#host-expiry').value=tokenExpiry();$('#host-status').textContent='';$('#host-help').href='https://github.com/'+GH.owner+'/'+GH.repo+'#readme';$('#host-login').showModal()};
+$('#owner-login').onclick=e=>{e.preventDefault();if(hostToken){forgetToken();showSession(false,false);return toast('已登出，此裝置不再保留主辦人權杖。')}$('#host-form').reset();$('#host-expiry').value=tokenExpiry();$('#host-status').textContent='';$('#host-help').href='https://github.com/settings/personal-access-tokens/new';$('#host-login').showModal()};
 $('#host-close').onclick=()=>$('#host-login').close();
 $('#host-form').onsubmit=async e=>{e.preventDefault();const token=$('#host-token').value.trim(),button=$('#host-submit');if(!token||button.disabled)return;button.disabled=true;$('#host-status').textContent='正在向 GitHub 確認…';try{const r=await github('',token);if(r.status===401)throw Error('權杖無效或已過期，請確認後再試。');if(!r.ok)throw Error('GitHub 目前無法確認這組權杖（回應 '+r.status+'），請稍後再試。');if((await r.json()).permissions?.push===false)throw Error('這個 GitHub 帳號沒有此儲存庫的寫入權限；只有主辦人可以編輯共同行程。');rememberToken(token,$('#host-remember').checked);rememberExpiry(r,$('#host-expiry').value);$('#host-form').reset();showSession(true,true);$('#host-login').close();toast('主辦人登入成功，可以編輯共同行程。');syncCloud()}catch(err){$('#host-status').textContent=err instanceof TypeError?'無法連線到 GitHub，請檢查網路後再試。':err.message}finally{button.disabled=false}};
 
