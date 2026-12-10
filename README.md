@@ -1,6 +1,6 @@
 # 泰好時光｜2027 曼谷・芭達雅
 
-2027/2/1–2/10 旅行手帳網站，放在 GitHub Pages 上。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
+2027/2/1–2/10 旅行手帳網站，網址 <https://2027trip-thai.pages.dev/>，放在 Cloudflare Pages 上（程式與 `trip.json` 放在這個儲存庫，每次更新都會自動重新發布）。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
 
 頁面設計：每一天依泰國傳統的星期代表色上色（週一黃、週二粉紅、週三綠、週四橘、週五藍、週六紫、週日紅），出現在首頁的路線條、日期按鈕和時間軸上。標題字型是霞鶩文楷（LXGW WenKai TC）。手機上分頁在畫面底部，系統是深色模式時頁面也會跟著變暗；旅途期間打開會直接跳到當天行程。
 
@@ -27,10 +27,12 @@
 
 ## 開啟網站（只需做一次）
 
-1. 到這個儲存庫的 **Settings → Pages**。
-2. **Build and deployment** 的 **Source** 選 **Deploy from a branch**。
-3. **Branch** 選 `main`、資料夾選 `/ (root)`，按 **Save**。
-4. 約一分鐘後，網址是 `https://<GitHub 帳號>.github.io/<儲存庫名稱>/`，把它傳給旅伴即可。
+1. 到 Cloudflare 後台 **Workers & Pages** → **Create application** → 頁面最下方 **Pages** 的 **Get started** → **Import an existing Git repository**。
+2. 選 **GitHub**，授權後選這個儲存庫，按 **Begin setup**。
+3. **Project name** 填 `2027trip-thai`，**Production branch** 選 `main`；**Framework preset** 選 None，**Build command** 與 **Build output directory** 都留空，按 **Save and Deploy**。
+4. 到 Firebase 後台 **Authentication → Settings → Authorized domains** 加上 `2027trip-thai.pages.dev`，Google 登入同步才能用。
+
+舊網址（GitHub Pages）上的同一份程式會自動顯示「網站搬家了」，旅伴按一下就會把手機裡的資料帶到新網址（見 `move.js`）。
 
 ## 主辦人登入
 
@@ -96,8 +98,8 @@
 ## 編輯與同步
 
 - 按 **編輯共同行程**，視窗上方的分區：**每日行程**（點日期 → 當天標題、住宿、交通、備忘、活動）、**首頁與總覽**（首頁標題、航班、住宿、交通、訂房訂票）、**團體分帳**、**出發清單**、**待辦**、**歷史版本**。改完按 **儲存並同步給旅伴**，每次儲存都是這個儲存庫的一筆 commit。
-- 主辦人自己的畫面會立刻更新。旅伴的頁面每 15 秒檢查一次，但 GitHub Pages 重新發布需要時間，所以旅伴大約一兩分鐘後才會看到新內容。
-- GitHub Pages 每小時大約可發布 10 次（軟性上限）。短時間內連續儲存很多次，旅伴看到更新的時間可能延後；建議改完幾處再一次儲存。
+- 主辦人自己的畫面會立刻更新。旅伴的頁面每 15 秒檢查一次，但網站重新發布需要時間，所以旅伴大約一兩分鐘後才會看到新內容。
+- Cloudflare Pages 免費方案每月可發布 500 次，匯率自動更新加上平常編輯遠低於這個數字。
 - 兩個裝置同時編輯時，比較晚儲存的那一方會被擋下並提示重新同步，不會互相覆蓋。
 
 ## 旅費記帳的幣別與匯率
@@ -114,7 +116,7 @@
 
 ## 隱私
 
-- 免費帳號的 GitHub Pages 需要公開的儲存庫，所以網站和 `trip.json` 都是「拿到網址就能看」。請不要在行程裡寫護照號碼、訂位代號、電話等個人資料。
+- 網站和 `trip.json` 都是「拿到網址就能看」。請不要在行程裡寫護照號碼、訂位代號、電話等個人資料。
 - 頁面加了 `noindex`，請搜尋引擎不要收錄；這不是存取控制。
 - 從網站儲存時，commit 作者會記為「泰好時光 主辦人」，不帶出主辦人的 GitHub 信箱（萬一 GitHub 不接受這個作者名稱，網站會改用你的帳號身分儲存）。直接在 GitHub 網頁上編輯檔案時，作者則一定是你的帳號。不想讓信箱出現在公開的歷史紀錄，建議先到 GitHub 的 **Settings → Emails** 勾選 **Keep my email addresses private**。
 - 旅伴的旅費與勾選狀態只存在各自的瀏覽器，不會上傳到任何地方。
@@ -122,11 +124,11 @@
 
 ## LINE 預覽圖
 
-`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://lina157-hash.github.io/Thailand-trip-2027-2-1-10/`。之後改儲存庫名稱或用自訂網域，記得一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
+`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://2027trip-thai.pages.dev/`。之後換網址，記得和 `move.js` 的 `NEW_SITE` 一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
 
-## 自訂網域或子資料夾
+## 儲存庫位置
 
-`cloud.js` 會從網址（`https://帳號.github.io/儲存庫/`）自動判斷要寫回哪個儲存庫。如果改用自訂網域，或把網站放在儲存庫的子資料夾，請在 `cloud.js` 最上方的 `GH` 填入 `owner`、`repo`、`path`（例如 `docs/trip.json`）。
+`cloud.js` 最上方的 `GH.repo` 是儲存庫名稱。GitHub 帳號不寫在公開的程式裡：主辦人登入後，網站用權杖向 GitHub 查出帳號，再寫回這個儲存庫。若把網站放在儲存庫的子資料夾，請一併改 `GH.path`（例如 `docs/trip.json`）。
 
 ## 之後修改程式時
 
