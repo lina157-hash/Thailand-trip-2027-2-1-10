@@ -142,10 +142,10 @@ if (collectDlg) {
 }
 
 /* ── 加密同步 ──
-   雲端檔案 collect.enc.json：{ v, kdf, iter, salt, iv, data }，data 是整份收款紀錄加密後的內容。
+   雲端：Firestore 的 collect/enc = { file: { v, kdf, iter, salt, iv, data }, rev }，只有主辦人讀寫得到；data 是整份收款紀錄加密後的內容。
    金鑰由同步密碼＋salt 用 PBKDF2-SHA256 算出（31 萬次），只存在這台裝置。
    兩台裝置都改過時會合併：收款明細以每筆的代號合併，刪除過的會記住不再出現；應收金額用比較新的那份。 */
-const SYNC_FILE = 'collect.enc.json', SYNC_KEY = 'thai-days-collect-key-v1', SYNC_ITER = 310000;
+const SYNC_KEY = 'thai-days-collect-key-v1', SYNC_ITER = 310000;
 let syncKey = null, syncSalt = '', syncState = 'idle', syncMsg = '', syncAt = 0, syncTimer = 0, colSyncBusy = false, cloudExists = null, collectReplaceNext = false;
 const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function deriveSyncKey(pw, salt) {
@@ -165,20 +165,28 @@ async function decryptCollect(f, key) {
 }
 (async () => { try { const k = JSON.parse(localStorage.getItem(SYNC_KEY)); if (k && k.salt && k.key) { syncKey = await crypto.subtle.importKey('raw', unb64(k.key), 'AES-GCM', true, ['encrypt', 'decrypt']); syncSalt = k.salt; syncAt = k.at || 0; } } catch {} })();
 async function rememberSyncKey() { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ salt: syncSalt, key: b64(new Uint8Array(await crypto.subtle.exportKey('raw', syncKey))), at: syncAt })); } catch {} }
-const syncReady = () => typeof hostToken === 'string' && !!hostToken && !!GH.owner && !!GH.repo;
-const syncPath = () => '/contents/' + SYNC_FILE + (GH.branch ? '?ref=' + encodeURIComponent(GH.branch) : '');
+const syncReady = () => typeof isHost === 'boolean' && isHost;
+const collectRef = (F, db) => F.doc(db, 'collect', 'enc');
 async function readCloudCollect() {
-  const r = await github(syncPath(), hostToken);
-  if (r.status === 404) return null;
-  if (!r.ok) throw Error('GitHub ' + r.status);
-  const j = await r.json();
-  return { file: JSON.parse(fromBase64(j.content)), sha: j.sha };
+  const { F, db } = await fbase();
+  const s = await F.getDoc(collectRef(F, db));
+  if (!s.exists()) return null;
+  const d = s.data();
+  return { file: d.file, sha: d.rev };
 }
+/* 用交易確認雲端還是剛才讀到的那一版才寫入（rev 每次加 1）；別台裝置剛好也在存就回 409，外面會重新合併一次 */
 async function writeCloudCollect(c, sha) {
-  const body = { message: '更新收款紀錄（加密）', content: toBase64(JSON.stringify(await encryptCollect(c))) };
-  if (sha) body.sha = sha; if (GH.branch) body.branch = GH.branch;
-  return github('/contents/' + SYNC_FILE, hostToken, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const { F, db } = await fbase(), file = await encryptCollect(c);
+  try {
+    await F.runTransaction(db, async tx => {
+      const ref = collectRef(F, db), s = await tx.get(ref), cur = s.exists() ? s.data().rev : undefined;
+      if (cur !== sha) throw Object.assign(Error(), { code: 'conflict' });
+      tx.set(ref, { file, rev: (cur || 0) + 1, at: F.serverTimestamp() });
+    });
+    return { ok: true, status: 200 };
+  } catch (e) { return { ok: false, status: e.code === 'conflict' ? 409 : e.code === 'permission-denied' ? 403 : 500 }; }
 }
+document.addEventListener('hostchange', () => { if (collectDlg.open) { refreshSyncPanel(); openCollectSync(); } });
 function mergeCollect(a, b) {
   const deleted = [...new Set([...(a.deleted || []), ...(b.deleted || [])])], newer = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a, older = newer === a ? b : a;
   const byId = new Map(); for (const r of [...older.records, ...newer.records]) byId.set(r.id, r);
@@ -214,7 +222,7 @@ async function syncCollect(opts = {}) {
       if (!remote || !sameCollect(merged, remote)) {
         const w = await writeCloudCollect(merged, cloud?.sha);
         if (w.status === 409 || w.status === 422) continue; // 別台裝置剛好也在存，重新合併一次
-        if (!w.ok) throw Error(w.status === 401 || w.status === 403 ? '主辦人權杖沒有寫入權限，請重新登入。' : `同步失敗（GitHub ${w.status}），稍後會再試。`);
+        if (!w.ok) throw Error(w.status === 403 ? '這個 Google 帳號沒有主辦人權限，請重新登入。' : '同步失敗，稍後會再試。');
       }
       collectReplaceNext = false; syncAt = Date.now(); await rememberSyncKey(); syncStatus('ok');
       return;
@@ -266,7 +274,7 @@ if (collectDlg) {
       await syncCollect();
       toast(syncState === 'ok' ? (mode === 'unlock' ? '已解鎖，紀錄已合併' : '已加密同步') : '同步沒有成功，稍後會再試');
       renderCollect();
-    } catch (err) { btn.disabled = false; syncStatus('error', '連不到 GitHub，請檢查網路後再試。'); }
+    } catch (err) { btn.disabled = false; syncStatus('error', '連不到雲端，請檢查網路後再試。'); }
   });
   collectDlg.addEventListener('click', e => {
     if (e.target.closest('[data-sync-now]')) return syncCollect();

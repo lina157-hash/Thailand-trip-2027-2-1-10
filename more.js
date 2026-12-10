@@ -192,7 +192,7 @@ if (displayDlg) {
 }
 
 /* ── 主辦人：歷史版本（編輯共同行程 → 歷史版本）──
-   每次儲存都是 GitHub 上的一筆紀錄。可以挑一個舊版本，看它和目前編輯中的內容哪裡不同，
+   每次儲存都會在 Firebase 的 tripVersions 留一份（只有主辦人讀得到）。可以挑一個舊版本，看它和目前編輯中的內容哪裡不同，
    並把它載回編輯視窗；還要按「儲存並同步給旅伴」才會真的生效（會存成新的一版，舊紀錄都還在）。 */
 let historyList = null;
 const twTime = s => new Date(s).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -209,13 +209,14 @@ function tripDiff(a, b) {
 }
 async function renderHistory() {
   const box = $('#history-editor'); if (!box || !draft) return;
-  box.innerHTML = '<p class="ed-help">每次按「儲存」都會留下一個版本。點「看這版」可以比較和現在的差別；還原後要再按下面的「儲存並同步給旅伴」才會生效，舊的版本都還會留著。</p><p class="muted">正在向 GitHub 讀取歷史版本…</p>';
+  box.innerHTML = '<p class="ed-help">每次按「儲存」都會留下一個版本。點「看這版」可以比較和現在的差別；還原後要再按下面的「儲存並同步給旅伴」才會生效，舊的版本都還會留著。</p><p class="muted">正在讀取歷史版本…</p>';
   try {
-    const r = await github('/commits?path=' + encodeURIComponent(GH.path) + '&per_page=30' + (GH.branch ? '&sha=' + encodeURIComponent(GH.branch) : ''), hostToken);
-    if (!r.ok) throw Error();
-    historyList = await r.json();
+    const { F, db } = await fbase();
+    const snap = await F.getDocs(F.query(F.collection(db, 'tripVersions'), F.orderBy('revision', 'desc'), F.limit(30)));
+    historyList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if (!draft) return;
-    box.querySelector('.muted').outerHTML = `<ol class="history-list">${historyList.map((c, i) => `<li data-sha="${esc(c.sha)}"><div class="history-row"><div><b>${esc(String(c.commit.message).split('\n')[0])}</b><small>${esc(twTime(c.commit.committer.date))}（台灣時間）${i === 0 ? '・目前雲端上的版本' : ''}</small></div><button type="button" class="text-btn" data-hist="${esc(c.sha)}">看這版</button></div><div class="history-detail" hidden></div></li>`).join('')}</ol>${historyList.length >= 30 ? '<p class="muted">只列出最近 30 個版本；更早的可以到 GitHub 的歷史紀錄查看。</p>' : ''}`;
+    const who = v => v.by ? '・' + esc(String(v.by).split('@')[0]) : '';
+    box.querySelector('.muted').outerHTML = historyList.length ? `<ol class="history-list">${historyList.map((v, i) => `<li data-sha="${esc(v.id)}"><div class="history-row"><div><b>第 ${esc(String(v.revision))} 版${who(v)}</b><small>${esc(twTime(v.updatedAt))}（台灣時間）${i === 0 ? '・目前雲端上的版本' : ''}</small></div><button type="button" class="text-btn" data-hist="${esc(v.id)}">看這版</button></div><div class="history-detail" hidden></div></li>`).join('')}</ol>${historyList.length >= 30 ? '<p class="muted">只列出最近 30 個版本。</p>' : ''}` : '<p class="muted">還沒有歷史版本。改用 Google 登入後，第一次儲存起會開始記錄；更早的版本留在 GitHub 儲存庫的 trip.json 歷史紀錄裡。</p>';
   } catch {
     if (draft) box.querySelector('.muted').outerHTML = '<p class="ed-warn ed-help">讀不到歷史版本，請確認網路後再試。</p><button type="button" class="quiet" data-hist-retry>重新讀取</button>';
   }
@@ -233,16 +234,16 @@ if (historyBox) {
       detail.hidden = false; b.textContent = '收起'; detail.innerHTML = '<p class="muted">讀取中…</p>';
       try {
         if (!loaded[sha]) {
-          const r = await github(repoFile() + '?ref=' + encodeURIComponent(sha), hostToken);
-          if (!r.ok) throw Error('讀不到這一版，請稍後再試。');
-          const trip = JSON.parse(fromBase64((await r.json()).content));
+          const v = (historyList || []).find(x => x.id === sha);
+          if (!v) throw Error('讀不到這一版，請稍後再試。');
+          let trip = null; try { trip = { revision: v.revision, updatedAt: v.updatedAt, data: JSON.parse(v.json) }; } catch {}
           if (!validTrip(trip)) throw Error('這一版的格式太舊，沒辦法直接還原。');
           loaded[sha] = trip;
         }
         if (!draft) return;
         const trip = loaded[sha], diff = tripDiff(trip.data, draft);
         detail.innerHTML = `<p>第 ${trip.revision} 版${trip.updatedAt ? '・' + esc(twTime(trip.updatedAt)) : ''}：${diff.length ? '和你現在編輯中的內容比，不一樣的是 <b>' + esc(diff.join('、')) + '</b>' : '和你現在編輯中的內容完全一樣'}。</p>${diff.length ? `<button type="button" class="quiet" data-hist-restore="${esc(sha)}">還原成這一版</button>` : ''}`;
-      } catch (err) { detail.innerHTML = `<p class="ed-warn ed-help">${esc(err instanceof TypeError ? '無法連線到 GitHub，請檢查網路後再試。' : err.message)}</p>`; }
+      } catch (err) { detail.innerHTML = `<p class="ed-warn ed-help">${esc(err.message)}</p>`; }
     }
     if (restore) {
       const trip = loaded[restore.dataset.histRestore]; if (!trip) return;

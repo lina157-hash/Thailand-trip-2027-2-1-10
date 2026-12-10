@@ -1,0 +1,25 @@
+# 每兩小時把 Firebase 上的共同行程備份成 trip.json，順便幫新地點找座標（geo.json），有變動才存回儲存庫。
+name: 共同行程備份
+on:
+  schedule:
+    - cron: '40 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: export-trip
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/export_trip.py
+      - run: python3 .github/scripts/geocode.py
+      - name: 有變動就存回儲存庫
+        run: |
+          git add trip.json geo.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '備份共同行程'
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
