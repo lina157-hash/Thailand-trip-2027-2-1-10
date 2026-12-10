@@ -113,13 +113,13 @@ async function receiptMembership(kind, id) {
       if (r) b.delete(F.doc(db, 'requests', id));
       await b.commit(); toast(`已把 ${name} 設為團員`);
     } else if (kind === 'addAdmin') {
-      const mail = (prompt('新管理者的 Gmail（對方用這個帳號登入後，就能審核團員）') || '').trim().toLowerCase();
+      const mail = (prompt('要加為主辦人的 Gmail（對方用這個 Google 帳號按「主辦人登入」後，就能編輯共同行程、審核團員）') || '').trim().toLowerCase();
       if (!mail) return;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast('Gmail 格式不對，請再輸入一次');
-      await F.setDoc(F.doc(db, 'admins', mail), { at: F.serverTimestamp() }); toast(`已新增管理者 ${mail}，對方重新整理網頁後生效`);
+      await F.setDoc(F.doc(db, 'admins', mail), { at: F.serverTimestamp() }); toast(`已把 ${mail} 加為主辦人，對方重新整理網頁後生效`);
     } else if (kind === 'delAdmin') {
-      if (!confirm(`取消 ${id} 的管理者身分？`)) return;
-      await F.deleteDoc(F.doc(db, 'admins', id)); toast('已取消管理者');
+      if (!confirm(`取消 ${id} 的主辦人身分？對方之後就不能編輯共同行程。`)) return;
+      await F.deleteDoc(F.doc(db, 'admins', id)); toast('已取消主辦人身分');
     } else if (kind === 'remove') {
       const m = receiptMembers.find(x => x.id === id); if (!confirm(`把 ${m?.name || '這個人'} 移出團員？移除後對方就看不到收據。`)) return;
       await F.deleteDoc(F.doc(db, 'members', id)); toast('已移出團員');
@@ -283,11 +283,11 @@ function renderReceiptAdmin() {
   }).sort((x, y) => (y.isMe - x.isMe) || (y.admin - x.admin) || ((y.last?.getTime() || 0) - (x.last?.getTime() || 0)));
   const accRows = rows.map(x => `<div class="member-row">${who(x.name, x.mail)}<span class="member-acts"><span class="member-tag${x.m || x.admin ? ' on' : ''}">${x.tag}</span>${x.last ? `<small class="muted">${md(x.last)} 登入</small>` : ''}${x.admin && !x.m ? '' : x.isMe ? '' : x.m ? btn('remove', x.id, '移出團員', 'text-btn danger') : btn('make', x.id, '設為團員', 'quiet')}</span></div>`).join('');
   const memberCount = rows.filter(x => x.m).length;
-  const admins = receiptAdmins.map(a => `<div class="member-row">${who(a.id.split('@')[0], a.id)}<span class="member-acts">${receiptOwner ? btn('delAdmin', a.id, '取消管理者', 'text-btn danger') : ''}</span></div>`).join('');
+  const admins = receiptAdmins.map(a => `<div class="member-row">${who(a.id.split('@')[0], a.id)}<span class="member-acts">${receiptOwner ? btn('delAdmin', a.id, '取消', 'text-btn danger') : ''}</span></div>`).join('');
   const det = (k, title, body) => `<details class="member-list" data-k="${k}"${receiptOpen[k] ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
   return `<div class="member-admin"><h4>團員審核<small>只有主辦人和管理者看得到</small></h4><p class="muted">旅伴用 Google 登入後按「申請加入」，會出現在這裡。確認是團員再按「同意」。</p>${receiptRequests.length ? `<p class="member-new">有 ${receiptRequests.length} 個新申請</p>` : ''}${reqs}`
     + det('acc', `帳號名單（${rows.length} 個帳號，${memberCount} 位團員）`, `<p class="muted">登入過這個網站的 Google 帳號。不用等對方申請，也可以直接「設為團員」。</p>${accRows || '<p class="muted">還沒有人登入。</p>'}`)
-    + det('adm', `管理者（${receiptAdmins.length} 位）`, `<p class="muted">${receiptOwner ? '管理者和你一樣可以審核團員、刪除收據，但不能新增或取消管理者。' : '管理者名單由主辦人設定。'}</p>${admins || '<p class="muted">還沒有其他管理者。</p>'}${receiptOwner ? '<p><button type="button" class="quiet" data-member="addAdmin">＋ 新增管理者</button></p>' : ''}`)
+    + det('adm', `主辦人／管理者（除了你還有 ${receiptAdmins.length} 位）`, `<p class="muted">${receiptOwner ? '名單上的 Google 帳號按「主辦人登入」後，就能和你一樣編輯共同行程、使用收款與點名、審核團員、刪除收據；只有你能新增或取消名單上的人。' : '這份名單由主辦人設定。'}</p>${admins || '<p class="muted">還沒有其他主辦人。</p>'}${receiptOwner ? '<p><button type="button" class="quiet" data-member="addAdmin">＋ 新增主辦人</button></p>' : ''}`)
     + '</div>';
 }
 document.addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k && e.target.closest('.member-admin')) receiptOpen[k] = e.target.open; }, true);
