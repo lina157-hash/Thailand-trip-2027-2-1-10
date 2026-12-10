@@ -8,7 +8,7 @@
 import json, time, urllib.parse, urllib.request
 from datetime import date, timedelta
 
-UA = 'thai-days-trip-site/1.0 (https://2027trip-thai.pages.dev/)'
+UA = 'thai-days-trip-site/1.0 (https://thai-trip-2027.web.app/)'
 TODAY = date.today().isoformat()
 
 def get(url):

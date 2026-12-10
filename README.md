@@ -1,6 +1,6 @@
 # 泰好時光｜2027 曼谷・芭達雅
 
-2027/2/1–2/10 旅行手帳網站，網址 <https://2027trip-thai.pages.dev/>，放在 Cloudflare Pages 上（程式與 `trip.json` 放在這個儲存庫，每次更新都會自動重新發布）。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
+2027/2/1–2/10 旅行手帳網站，網址 <https://thai-trip-2027.web.app/>，放在 Firebase Hosting 上（程式與 `trip.json` 放在這個儲存庫，每次更新都會由 GitHub Actions 的「發布網站」自動重新發布，見 `.github/workflows/deploy.yml`）。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
 
 頁面設計：每一天依泰國傳統的星期代表色上色（週一黃、週二粉紅、週三綠、週四橘、週五藍、週六紫、週日紅），出現在首頁的路線條、日期按鈕和時間軸上。標題字型是霞鶩文楷（LXGW WenKai TC）。手機上分頁在畫面底部，系統是深色模式時頁面也會跟著變暗；旅途期間打開會直接跳到當天行程。
 
@@ -27,12 +27,13 @@
 
 ## 開啟網站（只需做一次）
 
-1. 到 Cloudflare 後台 **Workers & Pages** → **Create application** → 頁面最下方 **Pages** 的 **Get started** → **Import an existing Git repository**。
-2. 選 **GitHub**，授權後選這個儲存庫，按 **Begin setup**。
-3. **Project name** 填 `2027trip-thai`，**Production branch** 選 `main`；**Framework preset** 選 None，**Build command** 與 **Build output directory** 都留空，按 **Save and Deploy**。
-4. 到 Firebase 後台 **Authentication → Settings → Authorized domains** 加上 `2027trip-thai.pages.dev`，Google 登入同步才能用。
+1. Firebase 後台（專案 `thai-trip-2027`）→ **Hosting** → **Get started**，一路按「下一步」到完成（指令那幾步不用照做）。
+2. Google Cloud 後台 → **IAM 與管理 → 服務帳戶** → **建立服務帳戶**，名稱填 `github-deploy`，角色加上 **Firebase Hosting 管理員** 和 **API 金鑰檢視者**。
+3. 點進這個服務帳戶 → **金鑰** → **新增金鑰 → 建立新的金鑰 → JSON**，會下載一個 .json 檔。
+4. 這個儲存庫的 **Settings → Secrets and variables → Actions → New repository secret**，名稱填 `FIREBASE_SERVICE_ACCOUNT`，內容貼上整個 .json 檔，存好後把電腦裡的 .json 檔刪掉。
+5. 合併後會自動發布第一次；之後要手動重發，到 **Actions → 發布網站 → Run workflow**。`main` 有更新（包括網站上儲存共同行程、匯率與座標自動更新）都會自動發布。
 
-舊網址（GitHub Pages）上的同一份程式會自動顯示「網站搬家了」，旅伴按一下就會把手機裡的資料帶到新網址（見 `move.js`）。
+`thai-trip-2027.web.app` 是 Firebase 專案自己的網址，Google 登入本來就允許，不用另外加授權網域。舊網址（GitHub Pages）上的同一份程式會自動顯示「網站搬家了」，旅伴按一下就會把手機裡的資料帶到新網址（見 `move.js`）。新網址還打不開時，舊網址不會顯示這個通知。
 
 ## 主辦人登入
 
@@ -99,7 +100,7 @@
 
 - 按 **編輯共同行程**，視窗上方的分區：**每日行程**（點日期 → 當天標題、住宿、交通、備忘、活動）、**首頁與總覽**（首頁標題、航班、住宿、交通、訂房訂票）、**團體分帳**、**出發清單**、**待辦**、**歷史版本**。改完按 **儲存並同步給旅伴**，每次儲存都是這個儲存庫的一筆 commit。
 - 主辦人自己的畫面會立刻更新。旅伴的頁面每 15 秒檢查一次，但網站重新發布需要時間，所以旅伴大約一兩分鐘後才會看到新內容。
-- Cloudflare Pages 免費方案每月可發布 500 次，匯率自動更新加上平常編輯遠低於這個數字。
+- 每次發布約需一分鐘。Firebase 免費方案（Spark）的流量與空間對這個網站綽綽有餘；可在 Hosting 後台把「保留的版本數」設成 10，避免舊版本越積越多。
 - 兩個裝置同時編輯時，比較晚儲存的那一方會被擋下並提示重新同步，不會互相覆蓋。
 
 ## 旅費記帳的幣別與匯率
@@ -124,7 +125,7 @@
 
 ## LINE 預覽圖
 
-`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://2027trip-thai.pages.dev/`。之後換網址，記得和 `move.js` 的 `NEW_SITE` 一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
+`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://thai-trip-2027.web.app/`。之後換網址，記得和 `move.js` 的 `NEW_SITE` 一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
 
 ## 儲存庫位置
 

@@ -6,7 +6,7 @@
  * 新網址一打開就把資料存進去，然後把 # 後面清掉。
  * 這個檔案要在其他程式之前載入，這樣其他程式一開始讀到的就是搬過來的資料。 */
 (() => {
-  const NEW_SITE = 'https://2027trip-thai.pages.dev/';
+  const NEW_SITE = 'https://thai-trip-2027.web.app/';
   const OLD = /\.github\.io$/i.test(location.hostname);
   const PREFIX = 'thai-days-', MOVED = 'thai-days-moved-v1';
   // 不帶過去的：主辦人權杖（到新網址重新登入）、同步帳號的連結紀錄、收款同步密碼、天氣與空氣品質的暫存
@@ -73,5 +73,8 @@
     box.querySelector('.move-later').onclick = () => box.remove();
     document.body.appendChild(box);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+  // 新網址真的能打開才顯示（新網址的 trip.json 允許跨網站讀取），避免新網站還沒發布好就把大家帶過去
+  fetch(NEW_SITE + 'trip.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok && r.json()).then(j => { if (!j || !j.data) return; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show(); })
+    .catch(() => {});
 })();
