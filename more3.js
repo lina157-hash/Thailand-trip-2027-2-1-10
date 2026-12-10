@@ -1,7 +1,7 @@
 /* 第五輪功能：分享網站 QR Code、第一次使用教學、航班動態、空氣品質、傳我的位置、
    伴手禮／代購清單、換匯小指南、台灣／泰國雙時鐘。（「我想去」收藏在 app.js 的旅遊靈感裡） */
 
-const siteUrl = () => location.origin + location.pathname;
+const siteUrl = () => window.SITE_URL || location.origin + location.pathname;
 const lineShare = text => `https://line.me/R/share?text=${encodeURIComponent(text)}`;
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('已複製'); } catch { prompt('請長按複製：', t); } }
 

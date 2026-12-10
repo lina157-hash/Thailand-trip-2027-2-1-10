@@ -99,3 +99,13 @@ footer{background:var(--star) center top/64px 12px no-repeat}
   .event{grid-template-columns:48px minmax(0,1fr)}
 }
 @media print{body{background:none}.day-card::before,.nb-ico{display:none}}
+
+/* 舊網址的「網站搬家了」通知（move.js） */
+.move-notice{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(45,58,54,.45)}
+.move-card{max-width:360px;width:100%;background:var(--surface);color:var(--ink);border-radius:var(--r-lg);padding:22px 20px 18px;box-shadow:var(--shadow);text-align:center;border-top:10px solid var(--tape)}
+.move-card p{margin:0 0 10px;line-height:1.6}
+.move-card .move-title{font-family:var(--hand);font-size:24px;font-weight:700;color:var(--brand)}
+.move-card b{font-size:17px;word-break:break-all}
+.move-card .move-sub{color:var(--muted);font-size:14px}
+.move-card .move-go{width:100%;min-height:46px;font-size:16px;margin-top:6px;border-radius:var(--r-md)}
+.move-card .move-later{margin-top:8px;font-size:13px}

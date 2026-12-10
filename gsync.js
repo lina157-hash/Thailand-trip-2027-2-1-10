@@ -123,7 +123,7 @@ const FIREBASE_CONFIG = {
   }
 
   const errText = e => ({
-    'auth/unauthorized-domain': 'Firebase 還沒允許這個網址，請主辦人在 Authentication 的「授權網域」加上 lina157-hash.github.io',
+    'auth/unauthorized-domain': 'Firebase 還沒允許這個網址，請主辦人在 Authentication 的「授權網域」加上 ' + location.hostname,
     'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次',
     'auth/network-request-failed': '網路不穩，請稍後再試',
     'permission-denied': '雲端資料庫拒絕存取，請主辦人確認 Firestore 規則已發布',
