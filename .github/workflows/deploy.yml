@@ -1,4 +1,4 @@
-# 把網站發布到 Firebase Hosting（https://thai-trip-2027.web.app/）。
+# 把網站發布到 Firebase Hosting（https://2027trip-thai.web.app/）。
 # main 有新的 commit 時發布；匯率、座標這兩個自動更新是用 GitHub Actions 自己的身分存檔，
 # 不會觸發 push，所以它們跑完也發布一次。金鑰存在儲存庫的 Secret：FIREBASE_SERVICE_ACCOUNT。
 name: 發布網站

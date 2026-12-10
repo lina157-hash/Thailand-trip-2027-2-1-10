@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "2027trip-thai",
     "public": ".",
     "ignore": [
       "firebase.json",

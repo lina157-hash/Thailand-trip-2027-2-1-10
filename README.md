@@ -1,6 +1,6 @@
 # 泰好時光｜2027 曼谷・芭達雅
 
-2027/2/1–2/10 旅行手帳網站，網址 <https://thai-trip-2027.web.app/>，放在 Firebase Hosting 上（程式與 `trip.json` 放在這個儲存庫，每次更新都會由 GitHub Actions 的「發布網站」自動重新發布，見 `.github/workflows/deploy.yml`）。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
+2027/2/1–2/10 旅行手帳網站，網址 <https://2027trip-thai.web.app/>，放在 Firebase Hosting 上（程式與 `trip.json` 放在這個儲存庫，每次更新都會由 GitHub Actions 的「發布網站」自動重新發布，見 `.github/workflows/deploy.yml`）。內容與功能沿用原本的 ChatGPT 網站；「共同行程」存在這個儲存庫的 `trip.json`，主辦人用 GitHub 權杖登入編輯。
 
 頁面設計：每一天依泰國傳統的星期代表色上色（週一黃、週二粉紅、週三綠、週四橘、週五藍、週六紫、週日紅），出現在首頁的路線條、日期按鈕和時間軸上。標題字型是霞鶩文楷（LXGW WenKai TC）。手機上分頁在畫面底部，系統是深色模式時頁面也會跟著變暗；旅途期間打開會直接跳到當天行程。
 
@@ -27,13 +27,13 @@
 
 ## 開啟網站（只需做一次）
 
-1. Firebase 後台（專案 `thai-trip-2027`）→ **Hosting** → **Get started**，一路按「下一步」到完成（指令那幾步不用照做）。
+1. Firebase 後台（專案 `thai-trip-2027`）→ **Hosting** → **Get started**，一路按「下一步」到完成（指令那幾步不用照做）；再到 Hosting 總頁最下方 **進階 → 新增其他網站**，名稱填 `2027trip-thai`。
 2. Google Cloud 後台 → **IAM 與管理 → 服務帳戶** → **建立服務帳戶**，名稱填 `github-deploy`，角色加上 **Firebase Hosting 管理員** 和 **API 金鑰檢視者**。
 3. 點進這個服務帳戶 → **金鑰** → **新增金鑰 → 建立新的金鑰 → JSON**，會下載一個 .json 檔。
 4. 這個儲存庫的 **Settings → Secrets and variables → Actions → New repository secret**，名稱填 `FIREBASE_SERVICE_ACCOUNT`，內容貼上整個 .json 檔，存好後把電腦裡的 .json 檔刪掉。
 5. 合併後會自動發布第一次；之後要手動重發，到 **Actions → 發布網站 → Run workflow**。`main` 有更新（包括網站上儲存共同行程、匯率與座標自動更新）都會自動發布。
 
-`thai-trip-2027.web.app` 是 Firebase 專案自己的網址，Google 登入本來就允許，不用另外加授權網域。舊網址（GitHub Pages）上的同一份程式會自動顯示「網站搬家了」，旅伴按一下就會把手機裡的資料帶到新網址（見 `move.js`）。新網址還打不開時，舊網址不會顯示這個通知。
+網站是這個 Firebase 專案裡另外新增的網站 `2027trip-thai`（Hosting → 進階 → 新增其他網站），`firebase.json` 的 `site` 指定發布到它。它的網址要加進 **Authentication → 設定 → 授權網域**，Google 登入才能用。舊網址（GitHub Pages）上的同一份程式會自動顯示「網站搬家了」，旅伴按一下就會把手機裡的資料帶到新網址（見 `move.js`）。新網址還打不開時，舊網址不會顯示這個通知。
 
 ## 主辦人登入
 
@@ -125,7 +125,7 @@
 
 ## LINE 預覽圖
 
-`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://thai-trip-2027.web.app/`。之後換網址，記得和 `move.js` 的 `NEW_SITE` 一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
+`index.html` 的 `og:image`、`og:url` 寫的是完整網址 `https://2027trip-thai.web.app/`。之後換網址，記得和 `move.js` 的 `NEW_SITE` 一起改。LINE 會快取預覽，改了之後可能要過一陣子才會更新。
 
 ## 儲存庫位置
 

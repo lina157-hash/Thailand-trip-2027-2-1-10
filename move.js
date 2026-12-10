@@ -6,7 +6,7 @@
  * 新網址一打開就把資料存進去，然後把 # 後面清掉。
  * 這個檔案要在其他程式之前載入，這樣其他程式一開始讀到的就是搬過來的資料。 */
 (() => {
-  const NEW_SITE = 'https://thai-trip-2027.web.app/';
+  const NEW_SITE = 'https://2027trip-thai.web.app/';
   const OLD = /\.github\.io$/i.test(location.hostname);
   const PREFIX = 'thai-days-', MOVED = 'thai-days-moved-v1';
   // 不帶過去的：主辦人權杖（到新網址重新登入）、同步帳號的連結紀錄、收款同步密碼、天氣與空氣品質的暫存
